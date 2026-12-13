@@ -474,3 +474,23 @@ json CharacterDB::get_character(const std::string &slug) const {
     out[q.col_name(i)] = q.col_json(i);
   return out;
 }
+
+std::string CharacterDB::get_slug(long long character_id) const {
+  Stmt q(db_, "SELECT slug FROM characters WHERE id = ?");
+  q.bind(1, character_id);
+  if (!q.next())
+    throw std::out_of_range("no character with id " + std::to_string(character_id));
+  return q.col_json(0).get<std::string>();
+}
+
+std::string CharacterDB::get_name(long long character_id) const {
+  Stmt q(db_, "SELECT name, surname FROM characters WHERE id = ?");
+  q.bind(1, character_id);
+  if (!q.next())
+    throw std::out_of_range("no character with id " + std::to_string(character_id));
+  std::string name = q.col_json(0).get<std::string>();
+  json surname = q.col_json(1);
+  if (surname.is_string() && !surname.get_ref<const std::string &>().empty())
+    name += " " + surname.get<std::string>();
+  return name;
+}

@@ -25,6 +25,7 @@ public:
 class guild {
 private:
   int bank_balance;
+  std::string database_path;
   void sort(std::string stat);
 
 public:

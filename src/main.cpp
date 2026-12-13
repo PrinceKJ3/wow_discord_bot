@@ -35,8 +35,9 @@ int main(int argc, char **argv) {
     }
     if (mode == "members") {
       for (const auto &x : two_gruuls_one_lair.member_ids) {
-        std::cout << x << std::endl;
+        std::cout << CharacterDB(db_path, true).get_name(x) << std::endl;
       }
+      two_gruuls_one_lair.publish();
       return 0;
     }
     std::cerr << "unknown mode: " << mode << " (use update|char|members)"

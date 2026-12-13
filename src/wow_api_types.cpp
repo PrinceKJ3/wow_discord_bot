@@ -60,7 +60,8 @@ void character_wow::update_character_data(std::vector<std::string> char_info) {
 }
 
 guild::guild(const std::string &name, const std::string &db_path) {
-  CharacterDB db(db_path, true);
+  database_path = db_path;
+  CharacterDB db(database_path, true);
   guild_name = name;
   member_ids = db.get_character_ids();
   bank_balance = 0;
@@ -72,4 +73,22 @@ int guild::publish() {
   return 0;
 }
 
-void guild::sort(std::string stat) {}
+void guild::sort(std::string stat) {
+  CharacterDB db(database_path, true);
+  std::vector<std::pair<long long, int>> stat_list;
+  for (long long x : member_ids) {
+    nlohmann::json character_stats = db.get_character_stats(db.get_slug(x));
+    int value = 0;
+    if (!character_stats[stat].is_null()) {
+      value = character_stats[stat];
+    }
+    stat_list.push_back(std::make_pair(x, value));
+  }
+  std::sort(stat_list.begin(), stat_list.end(),
+            [](const auto &a, const auto &b) {
+              return a.second > b.second; // Use '>' for descending order
+            });
+  for (auto [id, value] : stat_list) {
+    std::cout << db.get_name(id) << ": " << value << std::endl;
+  }
+}

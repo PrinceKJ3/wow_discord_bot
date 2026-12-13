@@ -45,6 +45,15 @@ public:
   // guild_rank. Returns null if the character isn't in the database.
   nlohmann::json get_character(const std::string &slug) const;
 
+  // Slug of the character with this id (e.g. "indreaus-stormborn").
+  // Throws std::out_of_range if the character isn't in the database.
+  std::string get_slug(long long character_id) const;
+
+  // Display name of the character with this id: "Name Surname", or just
+  // "Name" if it has no surname. Throws std::out_of_range if the character
+  // isn't in the database.
+  std::string get_name(long long character_id) const;
+
 private:
   sqlite3 *db_ = nullptr;
   void exec(const std::string &sql);
