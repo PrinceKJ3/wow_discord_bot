@@ -11,6 +11,7 @@ add_executable(wow_discord_bot
     src/api_request_wow.cpp
     src/character_db.cpp
     src/wow_api_types.cpp
+    src/discord_bot.cpp
 )
 
 target_include_directories(wow_discord_bot PRIVATE
@@ -28,14 +29,23 @@ FetchContent_Declare(sqlite3
     URL https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip
     URL_HASH SHA3_256=d1ae05ff834bde94ce8d795034d3727ea12fae09711b96703539ba580b824214
 )
-FetchContent_MakeAvailable(cpr json sqlite3)
+# D++ (Discord API library). Needs libssl-dev and zlib1g-dev installed.
+set(DPP_BUILD_TEST OFF CACHE BOOL "" FORCE)
+set(DPP_NO_VCPKG ON CACHE BOOL "" FORCE)
+set(BUILD_VOICE_SUPPORT OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(dpp
+    GIT_REPOSITORY https://github.com/brainboxdotcc/DPP.git
+    GIT_TAG v10.1.7
+    GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(cpr json sqlite3 dpp)
 add_library(sqlite3_lib STATIC ${sqlite3_SOURCE_DIR}/sqlite3.c)
 target_include_directories(sqlite3_lib PUBLIC ${sqlite3_SOURCE_DIR})
 set_target_properties(sqlite3_lib PROPERTIES LINKER_LANGUAGE C)
 target_compile_definitions(sqlite3_lib PRIVATE SQLITE_THREADSAFE=1)
 find_package(Threads REQUIRED)
 target_link_libraries(sqlite3_lib PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
-target_link_libraries(wow_discord_bot PRIVATE cpr::cpr nlohmann_json::nlohmann_json sqlite3_lib)
+target_link_libraries(wow_discord_bot PRIVATE cpr::cpr nlohmann_json::nlohmann_json sqlite3_lib dpp)
 target_compile_options(wow_discord_bot PRIVATE
     -Wall
     -Wextra

@@ -1,9 +1,10 @@
 #include <api_request_wow.h>
 #include <character_db.h>
+#include <cstdlib>
+#include <discord_bot.hpp>
 #include <iostream>
 #include <string>
 #include <wow_api_types.h>
-
 // Usage:
 //   wow_api                          sync default guild into wow.db
 //   wow_api guild <guild-slug> [db]  sync a guild roster + all members
@@ -14,6 +15,7 @@ int main(int argc, char **argv) {
   std::string target = argc > 2 ? argv[2] : "two-gruuls-one-lair";
   std::string db_path = argc > 3 ? argv[3] : "wow.db";
   guild two_gruuls_one_lair("two-gruuls-one-lair", "wow.db");
+  discord_bot wow_bot(std::getenv("DISCORD_TOKEN"));
   int n = 1;
   try {
     if (mode == "char") {
@@ -37,7 +39,9 @@ int main(int argc, char **argv) {
       for (const auto &x : two_gruuls_one_lair.member_ids) {
         std::cout << CharacterDB(db_path, true).get_name(x) << std::endl;
       }
-      two_gruuls_one_lair.publish();
+      if (two_gruuls_one_lair.publish()) {
+        std::cout << "upload failed" << std::endl;
+      }
       return 0;
     }
     std::cerr << "unknown mode: " << mode << " (use update|char|members)"
@@ -45,8 +49,18 @@ int main(int argc, char **argv) {
   } catch (const std::exception &e) {
     std::cerr << "error: " << e.what() << std::endl;
   }
-  if (two_gruuls_one_lair.publish()) {
-    std::cout << "upload failed" << std::endl;
-  }
+  // wow_bot.bot.on_slashcommand([](const dpp::slashcommand_t &event) {
+  //   if (event.command.get_command_name() == "ping") {
+  //     event.reply("Pong!");
+  //   }
+  // });
+  //
+  // wow_bot.bot.on_ready([&wow_bot](const dpp::ready_t &event) {
+  //   if (dpp::run_once<struct register_bot_commands>()) {
+  //     wow_bot.bot.global_command_create(
+  //         dpp::slashcommand("ping", "Ping pong!", wow_bot.bot.me.id));
+  //   }
+  // });
+
   return n;
 }
