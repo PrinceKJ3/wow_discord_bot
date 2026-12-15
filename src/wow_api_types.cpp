@@ -73,9 +73,10 @@ int guild::publish() {
   return 0;
 }
 
-void guild::sort(std::string stat) {
+std::string guild::sort(std::string stat) {
   CharacterDB db(database_path, true);
   std::vector<std::pair<long long, int>> stat_list;
+  std::string output = "";
   for (long long x : member_ids) {
     nlohmann::json character_stats = db.get_character_stats(db.get_slug(x));
     int value = 0;
@@ -89,6 +90,9 @@ void guild::sort(std::string stat) {
               return a.second > b.second; // Use '>' for descending order
             });
   for (auto [id, value] : stat_list) {
-    std::cout << db.get_name(id) << ": " << value << std::endl;
+    std::string char_name = db.get_name(id);
+    std::cout << char_name << ": " << value << std::endl;
+    output += char_name + ": " + std::to_string(value) + "\n";
   }
+  return output;
 }

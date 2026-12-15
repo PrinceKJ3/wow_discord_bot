@@ -26,7 +26,6 @@ class guild {
 private:
   int bank_balance;
   std::string database_path;
-  void sort(std::string stat);
 
 public:
   int number_of_members;
@@ -34,4 +33,5 @@ public:
   std::vector<long long> member_ids;
   guild(const std::string &name, const std::string &db_path);
   int publish();
+  std::string sort(std::string stat);
 };

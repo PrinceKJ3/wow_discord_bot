@@ -41,6 +41,12 @@ public:
   // Returns null if the character or its stats aren't in the database.
   nlohmann::json get_character_stats(const std::string &slug) const;
 
+  // Names of the numeric (INTEGER/REAL) stat columns in character_stats, in
+  // table order, e.g. "health", "strength", "melee_crit". Each one is a valid
+  // key into get_character_stats(). Excludes character_id, power_type,
+  // raw_json and updated_at.
+  std::vector<std::string> get_available_stats() const;
+
   // Core row for one character (looked up by slug): id, name, class, level,
   // guild_rank. Returns null if the character isn't in the database.
   nlohmann::json get_character(const std::string &slug) const;

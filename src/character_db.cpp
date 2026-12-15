@@ -183,7 +183,8 @@ public:
     case SQLITE_NULL:
       return nullptr;
     default:
-      return std::string(reinterpret_cast<const char *>(sqlite3_column_text(s_, i)));
+      return std::string(
+          reinterpret_cast<const char *>(sqlite3_column_text(s_, i)));
     }
   }
 
@@ -360,7 +361,9 @@ void CharacterDB::save_statistics(long long cid, const json &s) {
 
 void CharacterDB::save_equipment(long long cid, const json &e) {
   // Replace the whole set so unequipped slots disappear.
-  Stmt(db_, "DELETE FROM character_equipment WHERE character_id = ?").bind(1, cid).run();
+  Stmt(db_, "DELETE FROM character_equipment WHERE character_id = ?")
+      .bind(1, cid)
+      .run();
   if (!e.contains("equipped_items"))
     return;
 
@@ -372,7 +375,8 @@ void CharacterDB::save_equipment(long long cid, const json &e) {
     json stats = json::array();
     if (it.contains("stats"))
       for (const auto &st : it["stats"])
-        stats.push_back({{"type", get(st, "type", "type")}, {"value", get(st, "value")}});
+        stats.push_back(
+            {{"type", get(st, "type", "type")}, {"value", get(st, "value")}});
 
     ins.bind(1, cid)
         .bind(2, get(it, "slot", "type"))
@@ -392,8 +396,12 @@ void CharacterDB::save_equipment(long long cid, const json &e) {
 }
 
 void CharacterDB::save_professions(long long cid, const json &p) {
-  Stmt(db_, "DELETE FROM character_professions WHERE character_id = ?").bind(1, cid).run();
-  Stmt(db_, "DELETE FROM character_recipes WHERE character_id = ?").bind(1, cid).run();
+  Stmt(db_, "DELETE FROM character_professions WHERE character_id = ?")
+      .bind(1, cid)
+      .run();
+  Stmt(db_, "DELETE FROM character_recipes WHERE character_id = ?")
+      .bind(1, cid)
+      .run();
 
   Stmt prof(db_, R"(INSERT OR REPLACE INTO character_professions
       (character_id, tier_id, profession_id, profession, tier, is_primary,
@@ -409,7 +417,8 @@ void CharacterDB::save_professions(long long cid, const json &p) {
       const json &pr = entry.at("profession");
       // Tiered professions list tiers; flat ones (e.g. secondaries) carry
       // skill_points at the top level, so treat the entry as its own tier.
-      json tiers = entry.contains("tiers") ? entry["tiers"] : json::array({entry});
+      json tiers =
+          entry.contains("tiers") ? entry["tiers"] : json::array({entry});
       for (const auto &t : tiers) {
         json tier_id = get(t, "tier", "id");
         if (tier_id.is_null())
@@ -425,7 +434,11 @@ void CharacterDB::save_professions(long long cid, const json &p) {
             .run();
         if (t.contains("known_recipes"))
           for (const auto &r : t["known_recipes"])
-            rec.bind(1, cid).bind(2, tier_id).bind(3, r.at("id")).bind(4, get(r, "name")).run();
+            rec.bind(1, cid)
+                .bind(2, tier_id)
+                .bind(3, r.at("id"))
+                .bind(4, get(r, "name"))
+                .run();
       }
     }
   }
@@ -464,8 +477,19 @@ json CharacterDB::get_character_stats(const std::string &slug) const {
   return out;
 }
 
+std::vector<std::string> CharacterDB::get_available_stats() const {
+  std::vector<std::string> stats;
+  Stmt q(db_, R"(SELECT name FROM pragma_table_info('character_stats')
+                 WHERE type IN ('INTEGER', 'REAL') AND name != 'character_id'
+                 ORDER BY cid)");
+  while (q.next())
+    stats.push_back(q.col_json(0).get<std::string>());
+  return stats;
+}
+
 json CharacterDB::get_character(const std::string &slug) const {
-  Stmt q(db_, "SELECT id, name, class, level, guild_rank FROM characters WHERE slug = ?");
+  Stmt q(db_, "SELECT id, name, class, level, guild_rank FROM characters WHERE "
+              "slug = ?");
   q.bind(1, slug);
   if (!q.next())
     return nullptr;
@@ -479,7 +503,8 @@ std::string CharacterDB::get_slug(long long character_id) const {
   Stmt q(db_, "SELECT slug FROM characters WHERE id = ?");
   q.bind(1, character_id);
   if (!q.next())
-    throw std::out_of_range("no character with id " + std::to_string(character_id));
+    throw std::out_of_range("no character with id " +
+                            std::to_string(character_id));
   return q.col_json(0).get<std::string>();
 }
 
@@ -487,7 +512,8 @@ std::string CharacterDB::get_name(long long character_id) const {
   Stmt q(db_, "SELECT name, surname FROM characters WHERE id = ?");
   q.bind(1, character_id);
   if (!q.next())
-    throw std::out_of_range("no character with id " + std::to_string(character_id));
+    throw std::out_of_range("no character with id " +
+                            std::to_string(character_id));
   std::string name = q.col_json(0).get<std::string>();
   json surname = q.col_json(1);
   if (surname.is_string() && !surname.get_ref<const std::string &>().empty())
