@@ -114,6 +114,18 @@ CREATE TABLE IF NOT EXISTS character_recipes (
     PRIMARY KEY (character_id, recipe_id)
 );
 
+CREATE TABLE IF NOT EXISTS character_achievement_stats (
+    character_id            INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    statistic_id            INTEGER NOT NULL,
+    category                TEXT NOT NULL,        -- e.g. "Deaths", "Kills", "Travel"
+    sub_category            TEXT,                 -- e.g. "Consumables"; NULL if top-level
+    name                    TEXT NOT NULL,        -- e.g. "Total deaths", "Number of times hearthed"
+    quantity                REAL,                 -- the counter's value
+    description             TEXT,                 -- text detail, e.g. "Linen Bandage" for "Bandage used most"
+    last_updated_timestamp  INTEGER,              -- ms since epoch
+    PRIMARY KEY (character_id, statistic_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_characters_guild ON characters(guild_id);
 )SQL";
 
@@ -451,6 +463,41 @@ void CharacterDB::save_pvp_summary(long long cid, const json &pvp) {
       .bind(2, get(pvp, "pvp_rank"))
       .bind(3, cid)
       .run();
+}
+
+void CharacterDB::save_achievement_statistics(long long cid, const json &s) {
+  // Replace the whole set so the table mirrors the latest response.
+  Stmt(db_, "DELETE FROM character_achievement_stats WHERE character_id = ?")
+      .bind(1, cid)
+      .run();
+  if (!s.contains("categories"))
+    return;
+
+  Stmt ins(db_, R"(INSERT OR REPLACE INTO character_achievement_stats
+      (character_id, statistic_id, category, sub_category, name, quantity,
+       description, last_updated_timestamp) VALUES (?,?,?,?,?,?,?,?))");
+  auto save_list = [&](const json &list, const json &category,
+                       const json &sub_category) {
+    for (const auto &st : list)
+      ins.bind(1, cid)
+          .bind(2, st.at("id"))
+          .bind(3, category)
+          .bind(4, sub_category)
+          .bind(5, st.at("name"))
+          .bind(6, get(st, "quantity"))
+          .bind(7, get(st, "description"))
+          .bind(8, get(st, "last_updated_timestamp"))
+          .run();
+  };
+  for (const auto &cat : s["categories"]) {
+    json cat_name = cat.at("name");
+    if (cat.contains("statistics"))
+      save_list(cat["statistics"], cat_name, nullptr);
+    if (cat.contains("sub_categories"))
+      for (const auto &sub : cat["sub_categories"])
+        if (sub.contains("statistics"))
+          save_list(sub["statistics"], cat_name, sub.at("name"));
+  }
 }
 
 std::vector<long long> CharacterDB::get_character_ids() const {

@@ -68,11 +68,6 @@ guild::guild(const std::string &name, const std::string &db_path) {
   number_of_members = member_ids.size();
 }
 
-int guild::publish() {
-  this->sort("health");
-  return 0;
-}
-
 std::string guild::sort(std::string stat) {
   CharacterDB db(database_path, true);
   std::vector<std::pair<long long, int>> stat_list;
@@ -89,10 +84,15 @@ std::string guild::sort(std::string stat) {
             [](const auto &a, const auto &b) {
               return a.second > b.second; // Use '>' for descending order
             });
+  static const std::string medals[] = {"🥇", "🥈", "🥉"};
+  std::size_t rank = 1;
   for (auto [id, value] : stat_list) {
     std::string char_name = db.get_name(id);
-    std::cout << char_name << ": " << value << std::endl;
-    output += char_name + ": " + std::to_string(value) + "\n";
+    std::string prefix =
+        rank < 3 ? medals[rank] + " " : std::to_string(rank) + ": ";
+    output += prefix + char_name + "- " + std::to_string(value) + "\n";
+    ++rank;
   }
+  std::cout << output << std::endl;
   return output;
 }

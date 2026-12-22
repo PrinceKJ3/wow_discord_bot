@@ -83,6 +83,7 @@ bool sync_one(CharacterDB &db, const std::string &slug,
   nlohmann::json equipment = api_get(base + "/equipment", token);
   nlohmann::json professions = api_get(base + "/professions", token);
   nlohmann::json pvp = api_get(base + "/pvp-summary", token);
+  nlohmann::json ach_stats = api_get(base + "/achievements/statistics", token);
 
   try {
     db.begin();
@@ -96,6 +97,8 @@ bool sync_one(CharacterDB &db, const std::string &slug,
       db.save_professions(id, professions);
     if (!pvp.is_null())
       db.save_pvp_summary(id, pvp);
+    if (!ach_stats.is_null())
+      db.save_achievement_statistics(id, ach_stats);
     db.commit();
   } catch (const std::exception &e) {
     db.rollback();

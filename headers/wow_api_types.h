@@ -32,6 +32,5 @@ public:
   std::string guild_name;
   std::vector<long long> member_ids;
   guild(const std::string &name, const std::string &db_path);
-  int publish();
   std::string sort(std::string stat);
 };

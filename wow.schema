@@ -1,0 +1,112 @@
+CREATE TABLE guilds (
+    id          INTEGER PRIMARY KEY,
+    slug        TEXT UNIQUE NOT NULL,
+    name        TEXT NOT NULL,
+    faction     TEXT,
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE characters (
+    id                    INTEGER PRIMARY KEY,
+    slug                  TEXT UNIQUE NOT NULL,   -- name-surname, e.g. indreaus-stormborn
+    name                  TEXT NOT NULL,
+    surname               TEXT,
+    gender                TEXT,
+    faction               TEXT,
+    race_id               INTEGER,
+    race                  TEXT,
+    class_id              INTEGER,
+    class                 TEXT,
+    level                 INTEGER,
+    experience            INTEGER,
+    achievement_points    INTEGER,
+    ruleset               TEXT,
+    is_remix              INTEGER,
+    last_login_timestamp  INTEGER,                -- ms since epoch
+    guild_id              INTEGER REFERENCES guilds(id),
+    guild_rank            INTEGER,                -- 0 = guild master
+    honorable_kills       INTEGER,
+    pvp_rank              INTEGER,
+    updated_at            TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE character_stats (
+    character_id        INTEGER PRIMARY KEY REFERENCES characters(id) ON DELETE CASCADE,
+    health              INTEGER,
+    power               INTEGER,
+    power_type          TEXT,
+    strength            INTEGER,
+    agility             INTEGER,
+    stamina             INTEGER,
+    intellect           INTEGER,
+    spirit              INTEGER,
+    armor               INTEGER,
+    defense             INTEGER,
+    attack_power        INTEGER,
+    ranged_attack_power INTEGER,
+    spell_power         INTEGER,
+    spell_healing       INTEGER,
+    spell_penetration   INTEGER,
+    melee_crit          REAL,
+    ranged_crit         REAL,
+    spell_crit          REAL,
+    melee_hit           REAL,
+    spell_hit           REAL,
+    dodge               REAL,
+    parry               REAL,
+    block               REAL,
+    mana_regen          REAL,
+    mana_regen_combat   REAL,
+    main_hand_dps       REAL,
+    fire_resistance     INTEGER,
+    frost_resistance    INTEGER,
+    nature_resistance   INTEGER,
+    shadow_resistance   INTEGER,
+    arcane_resistance   INTEGER,
+    raw_json            TEXT,                     -- full response, for fields not broken out
+    updated_at          TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE character_equipment (
+    character_id    INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    slot            TEXT NOT NULL,                -- HEAD, CHEST, MAIN_HAND, ...
+    item_id         INTEGER NOT NULL,
+    name            TEXT,
+    quality         TEXT,
+    item_class      TEXT,
+    item_subclass   TEXT,
+    binding         TEXT,
+    armor           INTEGER,
+    required_level  INTEGER,
+    durability      TEXT,
+    sell_price      INTEGER,                      -- copper
+    stats_json      TEXT,                         -- [{"type":"INTELLECT","value":12}, ...]
+    PRIMARY KEY (character_id, slot)
+);
+CREATE TABLE character_professions (
+    character_id      INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    tier_id           INTEGER NOT NULL,
+    profession_id     INTEGER NOT NULL,
+    profession        TEXT,
+    tier              TEXT,
+    is_primary        INTEGER NOT NULL,
+    skill_points      INTEGER,
+    max_skill_points  INTEGER,
+    PRIMARY KEY (character_id, tier_id)
+);
+CREATE TABLE character_recipes (
+    character_id  INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    tier_id       INTEGER NOT NULL,
+    recipe_id     INTEGER NOT NULL,
+    name          TEXT,
+    PRIMARY KEY (character_id, recipe_id)
+);
+CREATE TABLE character_achievement_stats (
+    character_id            INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
+    statistic_id            INTEGER NOT NULL,
+    category                TEXT NOT NULL,        -- e.g. "Deaths", "Kills", "Travel"
+    sub_category            TEXT,                 -- e.g. "Consumables"; NULL if top-level
+    name                    TEXT NOT NULL,        -- e.g. "Total deaths", "Number of times hearthed"
+    quantity                REAL,                 -- the counter's value
+    description             TEXT,                 -- text detail, e.g. "Linen Bandage" for "Bandage used most"
+    last_updated_timestamp  INTEGER,              -- ms since epoch
+    PRIMARY KEY (character_id, statistic_id)
+);
+CREATE INDEX idx_characters_guild ON characters(guild_id);

@@ -32,6 +32,10 @@ public:
   void save_professions(long long character_id, const nlohmann::json &profs);
   // /profile/wow/character/{slug}/pvp-summary
   void save_pvp_summary(long long character_id, const nlohmann::json &pvp);
+  // /profile/wow/character/{slug}/achievements/statistics
+  // One row per statistic (total deaths, quests completed, ...).
+  void save_achievement_statistics(long long character_id,
+                                   const nlohmann::json &stats);
 
   // Every character id in the database, ascending.
   std::vector<long long> get_character_ids() const;

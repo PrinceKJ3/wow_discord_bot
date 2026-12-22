@@ -12,6 +12,7 @@ add_executable(wow_discord_bot
     src/character_db.cpp
     src/wow_api_types.cpp
     src/discord_bot.cpp
+    src/ollama_db_assistant.cpp
 )
 
 target_include_directories(wow_discord_bot PRIVATE
